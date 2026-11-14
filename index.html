@@ -52,7 +52,7 @@ footer{text-align:center;color:var(--mu);font-size:.9rem;margin:28px 0 8px;paddi
 .rf{fill:none;stroke:rgba(201,162,74,.28);stroke-width:.5}.sp{fill:#e8c46a;opacity:0;animation:tw 3.5s ease-in-out infinite}@keyframes tw{50%{opacity:.9}}
 .mini i.on b{animation:hpop .5s cubic-bezier(.2,.8,.3,1.2) both}.mini i.on b{transform-origin:center}.mini i:not(.d) b:last-child{display:none}
 @keyframes hpop{0%{transform:scaleX(.25);opacity:.3;filter:brightness(.6)}60%{transform:scaleX(1.1);opacity:1}100%{transform:scaleX(1)}}
-.mini i.o::after,.mini i.x::after{position:absolute;right:-19px;top:50%;font:700 13px/1 system-ui,sans-serif;color:var(--ac);transform:translateY(-50%);animation:hfade .4s .35s both}.mini i.o::after{content:"○"}.mini i.x::after{content:"×"}
+.mini i.mO::after,.mini i.mX::after{position:absolute;right:-19px;top:50%;font:700 13px/1 system-ui,sans-serif;color:var(--ac);transform:translateY(-50%);animation:hfade .4s .35s both}.mini i.mO::after{content:"○"}.mini i.mX::after{content:"×"}
 @keyframes hfade{from{opacity:0}to{opacity:1}}
 .bowl{perspective:700px}.mini.gl i.on b{background:#f1d98a;box-shadow:0 0 8px #e8c46a}
 .mute{position:fixed;top:8px;right:10px;z-index:10;width:auto;margin:0;padding:8px 12px;background:none;color:var(--mu);font-size:1rem}
@@ -198,7 +198,7 @@ c.animate([{transform:"translate(0%,0%) rotateX(0deg)"},{transform:`translate(${
 for(let j=1;j<hv;j++)setTimeout(()=>{c.innerHTML=j%2?AM:DUONG},j*1000/hv);
 setTimeout(()=>{c.innerHTML=m[i]=="dương"?DUONG:AM},1050)});
 setTimeout(()=>{ds.push({m,r});const k=ds.length;hb.textContent=k==6?"Đã có kết quả, vui lòng đợi...":"Giữ để lắc xu";$("#ct").textContent=`Hào ${k}: ${r}`;$("#cs").textContent=`${d} mặt dương · ${3-d} mặt âm`;
-$(".mini").children[6-k].className="on"+(r.startsWith("dương")?"":" d")+(r=="dương động"?" o":r=="âm động"?" x":"");if(k==6){$(".top").textContent="QUẺ ĐÃ THÀNH";$("#ct").textContent="Đủ sáu hào";$("#ct").style.color="#c9a24a";$("#cs").textContent="";$(".mini").classList.add("gl");play(ac,"ch")}
+$(".mini").children[6-k].className="on"+(r.startsWith("dương")?"":" d")+(r=="dương động"?" mO":r=="âm động"?" mX":"");if(k==6){$(".top").textContent="QUẺ ĐÃ THÀNH";$("#ct").textContent="Đủ sáu hào";$("#ct").style.color="#c9a24a";$("#cs").textContent="";$(".mini").classList.add("gl");play(ac,"ch")}
 if(k==6)setTimeout(()=>{clr=null;setTimeout(()=>{try{ac&&ac.state!='closed'&&ac.close()}catch(_){}},9000);end();done(ds,t0)},4500);else{busy=false;lab()}},1250)}}}
 if(typeof document!=="undefined")document.getElementById("go").onclick=()=>{const v=document.getElementById("vb").value.trim();if(!v){document.getElementById("vb").focus();return}
 cast(v,(ds,t0)=>{const o=document.getElementById("out");o.innerHTML=gieo(v,ds,t0);const pg=document.getElementById("png");if(pg)pg.onclick=luuPNG;o.scrollIntoView({behavior:"smooth"})})};
