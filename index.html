@@ -132,7 +132,6 @@ body{overflow-anchor:none}
     <button id="snapShare" class="alt" hidden>Chia sẻ / lưu vào Ảnh</button>
     <button id="snapClose" class="alt">Đóng</button>
   </div>
-  <p class="tip" id="snapTip"></p>
   <img id="snapImg" alt="Ảnh quẻ dịch">
 </div>
 <script>
@@ -411,9 +410,6 @@ async function luuAnh(){
     try{canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([snapBlob],snapName,{type:'image/png'})]}))}catch(e){}
     $('snapShare').hidden=!canShare;
     $('snapDl').hidden=IN_APP;   // trình duyệt trong app thường không hỗ trợ nút tải xuống
-    $('snapTip').innerHTML=IN_APP
-      ?'Nhấn giữ vào ảnh bên dưới rồi chọn <b>“Lưu ảnh”</b> / <b>“Tải ảnh xuống”</b>.<small>Nếu không thấy tùy chọn, bấm dấu ⋯ (hoặc biểu tượng chia sẻ) ở góc màn hình rồi chọn “Mở bằng trình duyệt”.</small>'
-      :'Bấm <b>“Tải ảnh về máy”</b>, hoặc nhấn giữ vào ảnh bên dưới để lưu.';
     $('snap').hidden=false;$('snap').scrollTop=0;document.body.style.overflow='hidden';
   }catch(e){alert('Không tạo được ảnh, bạn thử lại nhé.')}
   btn.disabled=false;btn.textContent=old;
