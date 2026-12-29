@@ -82,6 +82,27 @@ main.wide{max-width:920px}
 .board .ho{text-align:center;color:var(--mute);font-size:.85rem;margin:10px 0 6px;letter-spacing:.04em}
 .board table .bl b{height:6px}
 .board table .bl.move b{height:10px}
+/* Điện thoại: xếp 2 quẻ thành 2 khối dọc để bảng không bị đè nhau (máy tính giữ nguyên) */
+body{overflow-anchor:none}
+@media(max-width:759px){
+  main,main.wide{padding:24px 10px}
+  .han{font-size:60px}
+  .board{padding:14px 10px}
+  .cols{grid-template-columns:1fr}
+  .cols>div{padding:0}
+  .cols>div+div{border-left:0;border-top:1px solid var(--line);margin-top:12px;padding-top:6px}
+  .board table{font-size:12px}
+  .board th,.board td{padding:0 1px}
+  .board table .bl{width:30px}
+  #foot button{padding:11px 18px}
+}
+/* Màn hình lưu ảnh */
+#snap{position:fixed;inset:0;z-index:50;background:rgba(6,11,20,.97);overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 12px 40px;text-align:center}
+#snap .tb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#snap .tb button{margin:0;padding:10px 18px}
+#snap .tip{color:var(--ink);font-size:14px;margin:12px auto 0;max-width:520px;line-height:1.5}
+#snap .tip small{display:block;color:var(--mute);font-size:12px;margin-top:4px}
+#snap img{display:block;width:100%;max-width:900px;margin:14px auto 0;border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .ghost{position:fixed;margin:0!important;transform-origin:0 0;z-index:9;pointer-events:none;will-change:transform}
 .tghost{position:fixed;margin:0;transform-origin:0 0;z-index:9;pointer-events:none;white-space:nowrap;will-change:transform,opacity}
 </style>
@@ -105,6 +126,15 @@ main.wide{max-width:920px}
 <div id="out" hidden></div>
 <p style="color:var(--mute);font-size:12px">Chỉ để chiêm nghiệm và giải trí, không thay cho tư vấn chuyên môn.</p>
 </main>
+<div id="snap" hidden>
+  <div class="tb">
+    <button id="snapDl">Tải ảnh về máy</button>
+    <button id="snapShare" class="alt" hidden>Chia sẻ / lưu vào Ảnh</button>
+    <button id="snapClose" class="alt">Đóng</button>
+  </div>
+  <p class="tip" id="snapTip"></p>
+  <img id="snapImg" alt="Ảnh quẻ dịch">
+</div>
 <script>
 const $=id=>document.getElementById(id);
 const H=`Càn|Khôn|Truân|Mông|Nhu|Tụng|Sư|Tỷ|Tiểu Súc|Lý|Thái|Bĩ|Đồng Nhân|Đại Hữu|Khiêm|Dự|Tùy|Cổ|Lâm|Quán|Phệ Hạp|Bí|Bác|Phục|Vô Vọng|Đại Súc|Di|Đại Quá|Khảm|Ly|Hàm|Hằng|Độn|Đại Tráng|Tấn|Minh Di|Gia Nhân|Khuê|Kiển|Giải|Tổn|Ích|Quải|Cấu|Tụy|Thăng|Khốn|Tỉnh|Cách|Đỉnh|Chấn|Cấn|Tiệm|Quy Muội|Phong|Lữ|Tốn|Đoài|Hoán|Tiết|Trung Phu|Tiểu Quá|Ký Tế|Vị Tế`.split('|').map(s=>s.split(':'));
@@ -280,12 +310,125 @@ function anHao(y,y2,L){
   return{RA,RB,hoA:ho(cung,loai),hoB:ho(cungB,loaiB)};
 }
 // ==END-LOGIC==
+
+// ---- Lưu quẻ thành ảnh PNG ----
+// Ảnh được vẽ bằng canvas rồi hiện trong một màn hình riêng: nhấn giữ vào ảnh để lưu
+// (cách này chạy được cả trong trình duyệt tích hợp của Messenger, Zalo, Facebook... vốn không hỗ trợ nút "tải xuống").
+const IN_APP=/FBAN|FBAV|FB_IAB|FBIOS|Messenger|Zalo|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|Twitter|; wv\)/i.test(navigator.userAgent);
+async function veAnh(R){
+  try{await Promise.race([document.fonts.ready,wait(1500)])}catch(e){}
+  const S=2,W=1000,pad=36,gap=36,cw=(W-2*pad-gap)/2,HM=1400,maxW=W-2*pad;
+  const FN='"Be Vietnam Pro",system-ui,"Segoe UI",Roboto,Arial,sans-serif',SF='"Cormorant Garamond",Georgia,serif';
+  const INK='#eef0e8',MU='#93a0b8',GOLD='#e3b660',BLUE='#4a86e8',RED='#e5483b',LINE='rgba(255,255,255,.22)';
+  const big=document.createElement('canvas');big.width=W*S;big.height=HM*S;
+  const x=big.getContext('2d');x.scale(S,S);
+  const bg=x.createRadialGradient(W/2,260,40,W/2,260,1000);bg.addColorStop(0,'#23345a');bg.addColorStop(.6,'#0c1524');bg.addColorStop(1,'#0c1524');
+  x.fillStyle=bg;x.fillRect(0,0,W,HM);
+  const F=(s,w=400,f=FN)=>{x.font=`${w} ${s}px ${f}`};
+  const T=(t,px,py,c,al='left')=>{x.fillStyle=c;x.textAlign=al;x.textBaseline='alphabetic';x.fillText(t,px,py)};
+  let y=pad+34;
+  F(38,700,SF);T('TRANG DỊCH QUÁI',pad,y,GOLD);y+=6;
+  // "nhãn: giá trị" (giá trị tự xuống dòng nếu dài)
+  const kv=(label,val,vc)=>{
+    y+=29;F(17);const lw=x.measureText(label).width;T(label,pad,y,MU);
+    F(17,700);let line='',first=true;
+    for(const w of val.split(' ')){const n=line?line+' '+w:w,av=first?maxW-lw:maxW;
+      if(x.measureText(n).width>av&&line){T(line,first?pad+lw:pad,y,vc||INK);y+=26;first=false;line=w}else line=n}
+    T(line,first?pad+lw:pad,y,vc||INK);
+  };
+  const L=R.L;
+  kv('Thời gian lập quẻ: ',`${R.tstr} - ${R.dstr} (giờ ${R.chi})`);
+  kv('Âm lịch: ',`${L.am_lich} — Giờ ${L.gio}, ngày ${L.ngay}, tháng ${L.thang}, năm ${L.nam}`);
+  kv('Tuần không: ',L.khong_vong.join(', '));
+  kv('Phương pháp lập quẻ: ','Lục hào');
+  kv('Việc cần xem: ',R.q,GOLD);
+  y+=22;x.fillStyle=LINE;x.fillRect(pad,y,maxW,1);
+  const yTop=y,top=[5,4,3,2,1,0],mv=i=>R.vals[i]===6||R.vals[i]===9;
+  const cols=[{name:R.A.name,arr:R.y,mark:true,heads:R.HA,rows:R.RA,ho:R.hoA},{name:R.B.name,arr:R.y2,mark:false,heads:R.HB,rows:R.RB,ho:R.hoB}];
+  let yEnd=0;
+  cols.forEach((c,k)=>{
+    const left=pad+k*(cw+gap),cx=left+cw/2;
+    let yy=yTop+40;F(24,700);T(c.name.toUpperCase(),cx,yy,GOLD,'center');
+    const yB=yy+20;
+    top.forEach((i,r)=>{   // 6 vạch của quẻ
+      const cy=yB+r*30+15,m=c.mark&&mv(i),h=m?17:12;
+      x.save();x.fillStyle=m?RED:BLUE;if(m){x.shadowColor=RED;x.shadowBlur=14}
+      if(c.arr[i])x.fillRect(cx-96,cy-h/2,192,h);else{x.fillRect(cx-96,cy-h/2,82,h);x.fillRect(cx+14,cy-h/2,82,h)}
+      x.restore();
+    });
+    const yT=yB+6*30+22,rh=40,hh=40;
+    F(15,700);
+    const ws=c.heads.map(hd=>{let m=x.measureText(hd).width;if(hd==='Hào')return Math.max(m,64);c.rows.forEach(r=>{m=Math.max(m,x.measureText(r[hd]||'').width)});return m+14});
+    const sc=cw/ws.reduce((a,b)=>a+b,0);
+    let px=left;
+    c.heads.forEach((hd,j)=>{const w=ws[j]*sc;F(15,700);T(hd,px+w/2,yT+hh/2+5,INK,'center');px+=w});
+    x.fillStyle=LINE;x.fillRect(left,yT+hh-1,cw,1);
+    top.forEach((i,r)=>{
+      const ry=yT+hh+r*rh;
+      if(mv(i)){x.fillStyle='rgba(227,182,96,.10)';x.fillRect(left,ry,cw,rh)}
+      let p2=left;
+      c.heads.forEach((hd,j)=>{
+        const w=ws[j]*sc,cxx=p2+w/2,cy=ry+rh/2;
+        if(hd==='Hào'){
+          const m=c.mark&&mv(i),bh=m?11:7,bw=48,sw=bw*.43;
+          x.save();x.fillStyle=m?RED:BLUE;if(m){x.shadowColor=RED;x.shadowBlur=8}
+          if(c.arr[i])x.fillRect(cxx-bw/2,cy-bh/2,bw,bh);else{x.fillRect(cxx-bw/2,cy-bh/2,sw,bh);x.fillRect(cxx+bw/2-sw,cy-bh/2,sw,bh)}
+          x.restore();
+        }else{
+          const v=c.rows[i][hd]||'',kk=hd==='TK'&&v,tu=hd==='T/Ư'&&v;
+          F(15,kk||tu?700:400);T(v,cxx,cy+5,kk?'#ff6b5e':tu?GOLD:INK,'center');
+        }
+        p2+=w;
+      });
+      x.fillStyle=LINE;x.fillRect(left,ry+rh-1,cw,1);
+    });
+    const yHo=yT+hh+6*rh+30;F(16);T(c.ho,cx,yHo,MU,'center');
+    yEnd=Math.max(yEnd,yHo+18);
+  });
+  x.fillStyle=LINE;x.fillRect(pad+cw+gap/2,yTop,1,yEnd-yTop);
+  y=yEnd+34;F(13);T('Chỉ để chiêm nghiệm và giải trí, không thay cho tư vấn chuyên môn.',W/2,y,MU,'center');
+  const H=y+pad;
+  const fin=document.createElement('canvas');fin.width=W*S;fin.height=H*S;
+  const f=fin.getContext('2d');f.drawImage(big,0,0,W*S,H*S,0,0,W*S,H*S);
+  // khung bo góc
+  f.scale(S,S);f.strokeStyle=LINE;f.lineWidth=1.5;
+  const rx=14,ry=14,rw=W-28,rh2=H-28,r=16;
+  f.beginPath();f.moveTo(rx+r,ry);f.arcTo(rx+rw,ry,rx+rw,ry+rh2,r);f.arcTo(rx+rw,ry+rh2,rx,ry+rh2,r);f.arcTo(rx,ry+rh2,rx,ry,r);f.arcTo(rx,ry,rx+rw,ry,r);f.closePath();f.stroke();
+  return fin.toDataURL('image/png');
+}
+const dataUrlToBlob=u=>{const [h,b]=u.split(','),m=/:(.*?);/.exec(h)[1],bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m})};
+let snapBlob=null,snapName='que-dich.png';
+async function luuAnh(){
+  const R=window.__R,btn=$('save'),old=btn.textContent;
+  if(!R)return;
+  btn.disabled=true;btn.textContent='Đang tạo ảnh…';
+  try{
+    const url=await veAnh(R);snapBlob=dataUrlToBlob(url);
+    const p=n=>String(n).padStart(2,'0'),d=R.now;
+    snapName=`que-dich-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+    $('snapImg').src=url;
+    let canShare=false;
+    try{canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([snapBlob],snapName,{type:'image/png'})]}))}catch(e){}
+    $('snapShare').hidden=!canShare;
+    $('snapDl').hidden=IN_APP;   // trình duyệt trong app thường không hỗ trợ nút tải xuống
+    $('snapTip').innerHTML=IN_APP
+      ?'Nhấn giữ vào ảnh bên dưới rồi chọn <b>“Lưu ảnh”</b> / <b>“Tải ảnh xuống”</b>.<small>Nếu không thấy tùy chọn, bấm dấu ⋯ (hoặc biểu tượng chia sẻ) ở góc màn hình rồi chọn “Mở bằng trình duyệt”.</small>'
+      :'Bấm <b>“Tải ảnh về máy”</b>, hoặc nhấn giữ vào ảnh bên dưới để lưu.';
+    $('snap').hidden=false;$('snap').scrollTop=0;document.body.style.overflow='hidden';
+  }catch(e){alert('Không tạo được ảnh, bạn thử lại nhé.')}
+  btn.disabled=false;btn.textContent=old;
+}
+$('snapClose').onclick=()=>{$('snap').hidden=true;document.body.style.overflow=''};
+$('snapDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(snapBlob);a.download=snapName;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('snapShare').onclick=async()=>{try{await navigator.share({files:[new File([snapBlob],snapName,{type:'image/png'})],title:'Quẻ dịch'})}catch(e){}};
+
 function show(vals,rolls,now,q){
   const isMove=v=>v===6||v===9;
   const y=vals.map(v=>v%2),y2=vals.map(v=>isMove(v)?1-v%2:v%2);
   const A=hexa(y),B=hexa(y2),top=[5,4,3,2,1,0];
   const moving=vals.map((v,i)=>isMove(v)?i+1:0).filter(Boolean);
   const chi='Tý Sửu Dần Mão Thìn Tỵ Ngọ Mùi Thân Dậu Tuất Hợi'.split(' ')[Math.floor((now.getHours()+1)/2)%12];
+  const HA=['Hào','T/Ư','Lục Thân','Can Chi','Phục thần','TK'],HB=['Lục Thân','Can Chi','TK','Lục Thú','Hào'];
   const L=thongTin(now),{RA,RB,hoA,hoB}=anHao(y,y2,L);
   const bl=(yang,move)=>`<div class="bl ${yang?'':'yin'} ${move?'move':''}" style="visibility:hidden">${yang?'<b></b>':'<b></b><b></b>'}</div>`;
   const col=(id,arr,mark,heads,name,rows,ho)=>`<div id="c${id}"><h4><span id="n${id}" class="nmt">${name}</span></h4><div id="g${id}">${top.map(i=>bl(arr[i],mark&&isMove(vals[i]))).join('')}</div>
@@ -295,8 +438,10 @@ function show(vals,rolls,now,q){
   o.innerHTML=`<div id="rev" class="result"><div class="hex">${vals.map((v,i)=>line(v,i,i*110)).join('')}</div><div><div class="han">${A.han}</div><h2 id="nm"></h2></div></div>
   <div id="board" class="board" hidden><h3>TRANG DỊCH QUÁI</h3>
   <p>Thời gian lập quẻ: ${now.toLocaleTimeString('vi-VN')} - ${now.toLocaleDateString('vi-VN')} (giờ ${chi})<br>Âm lịch: <b>${L.am_lich}</b> — Giờ <b>${L.gio}</b>, ngày <b>${L.ngay}</b>, tháng <b>${L.thang}</b>, năm <b>${L.nam}</b><br>Tuần không: <b>${L.khong_vong.join(', ')}</b><br>Phương pháp lập quẻ: <b>Lục hào</b><br>Việc cần xem: <span id="vq"></span></p>
-  <div class="cols">${col('a',y,true,['Hào','T/Ư','Lục Thân','Can Chi','Phục thần','TK'],A.name,RA,hoA)}${col('b',y2,false,['Lục Thân','Can Chi','TK','Lục Thú','Hào'],B.name,RB,hoB)}</div></div>
-  <p id="foot" hidden><button id="again">Gieo quẻ khác</button></p>`;
+  <div class="cols">${col('a',y,true,HA,A.name,RA,hoA)}${col('b',y2,false,HB,B.name,RB,hoB)}</div></div>
+  <p id="foot" hidden><button class="alt" id="save">Lưu ảnh quẻ</button> <button id="again">Gieo quẻ khác</button></p>`;
+  window.__R={q,now,chi,L,A,B,y,y2,vals,RA,RB,hoA,hoB,HA,HB,tstr:now.toLocaleTimeString('vi-VN'),dstr:now.toLocaleDateString('vi-VN')};
+  $('save').onclick=luuAnh;
   $('vq').textContent=q;
   type($('nm'),A.name,700);
   $('again').onclick=()=>{o.hidden=true;document.querySelector('main').classList.remove('wide');$('ask').hidden=false;$('q').value='';scrollTo(0,0)};
@@ -308,6 +453,9 @@ function show(vals,rolls,now,q){
     rev.classList.add('settle');
     const bd=$('board');bd.hidden=false;bd.classList.add('show');
     await wait(800);
+    const mobile=matchMedia('(max-width:759px)').matches;
+    const scrollTo_=(el,b='center')=>{el.scrollIntoView({behavior:'smooth',block:b});return wait(750)};
+    if(mobile)await scrollTo_($('ga'));
     // 2) Các hào và tên quẻ cùng trượt xuống khung, điền vào cột quẻ chính
     const L=[...$('ga').children].reverse(),R=[...$('gb').children].reverse();
     // chữ Hán mờ dần ngay khi tên quẻ tiếng Việt bắt đầu trượt xuống
@@ -323,20 +471,33 @@ function show(vals,rolls,now,q){
         {height:'0px',marginTop:'0px',marginBottom:'0px'}
       ],{duration:600,easing:EASE,fill:'forwards'}).finished;
     };
+    // trên điện thoại: giữ nguyên vị trí cột quẻ trên màn hình trong lúc phần quẻ cũ thu gọn
+    if(mobile){const a=$('ga'),t0=a.getBoundingClientRect().top,ts=performance.now();const f=()=>{const d=a.getBoundingClientRect().top-t0;if(d)scrollBy(0,d);if(performance.now()-ts<800)requestAnimationFrame(f)};f()}
     await Promise.all([collapse(rev.querySelector('.hex')),collapse(han),collapse($('nm'))]);
     // 3) Quẻ biến (tên + hào) trượt ra từ quẻ chính
+    if(mobile)await scrollTo_($('gb'));
     await Promise.all([flyText($('na'),$('nb'),0,false,1000),...R.map((el,i)=>fly(L[i],el,i*150))]);
     // 4) Bảng chi tiết bên dưới
-    bd.scrollIntoView({behavior:'smooth',block:'start'});
+    if(!mobile)bd.scrollIntoView({behavior:'smooth',block:'start'});
     await wait(700);
     const mini=(id,from)=>[...$(id).querySelectorAll('table .bl')].reverse().map((el,i)=>fly(from[i],el,i*140));
-    await Promise.all([...mini('ca',L),...mini('cb',R)]);
+    if(mobile){
+      // điện thoại: điền lần lượt từng bảng và cuộn theo cho dễ nhìn
+      for(const [id,from] of [['ca',L],['cb',R]]){
+        const tb=$(id).querySelector('table');
+        await scrollTo_(tb);
+        await Promise.all(mini(id,from));
+        await Promise.all([...tb.rows].slice(1).flatMap((tr,r)=>[...tr.querySelectorAll('.tx')].map(e=>
+          e.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,delay:r*110,easing:EASE,fill:'forwards'}).finished)));
+      }
+    }else await Promise.all([...mini('ca',L),...mini('cb',R)]);
     // 5) Các thông tin an hào hiện dần theo từng hàng, từ hào 6 xuống hào 1
     const fades=[];
-    document.querySelectorAll('.board table').forEach(tb=>[...tb.rows].slice(1).forEach((tr,r)=>tr.querySelectorAll('.tx').forEach(e=>
+    if(!mobile)document.querySelectorAll('.board table').forEach(tb=>[...tb.rows].slice(1).forEach((tr,r)=>tr.querySelectorAll('.tx').forEach(e=>
       fades.push(e.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,delay:r*110,easing:EASE,fill:'forwards'}).finished))));
     await Promise.all(fades);
     $('foot').hidden=false;
+    if(mobile)$('foot').scrollIntoView({behavior:'smooth',block:'nearest'});
   })();
 }
 </script>
